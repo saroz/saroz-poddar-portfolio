@@ -1,0 +1,8 @@
+#!/bin/sh
+# Refuses a commit that holds a password, a key or a private address (scripts/check-secrets.mjs).
+set -e
+node scripts/check-secrets.mjs --staged
+# A second, wider check for those who have gitleaks. CI always runs it.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner
+fi

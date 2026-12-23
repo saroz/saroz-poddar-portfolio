@@ -1,0 +1,507 @@
+@import "tailwindcss";
+
+/* dark: the default. It applies unless the theme switch has set data-theme="light". */
+@custom-variant dark {
+  &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) { @slot; }
+}
+/* short / tall: the window's shape. The service cards (ServiceReel.tsx) are upright sheets in a tall
+   window, and wide two-column ones in a short, wide window (a laptop), where an upright card would
+   not fit. A narrow window always counts as tall. */
+@custom-variant short (@media (max-height: 900px) and (min-width: 1024px));
+@custom-variant tall {
+  @media (min-height: 900.02px), (max-width: 1023.98px) { @slot; }
+}
+/* roomy: a tall window on a large screen, where the service columns have space for larger type */
+@custom-variant roomy (@media (min-height: 900.02px) and (min-width: 1536px));
+
+/* Layout: a drafting sheet. One 1600px frame with hairline rails; every section is a ruled band
+   with a registration mark (+) where its rule meets the rails. Content sits in ruled cells. */
+
+/* ---------- Tokens ---------- */
+:root {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --subtle: #f2f2ee;
+  --ink: #111214;
+  --muted: #5f6168;
+  --faint: #8d8f96;
+  --line: #e2e2dc;
+  --line-strong: #c9c9c2;
+  --accent: #c8161e;
+  --accent-ink: #ffffff;
+  --accent-wash: #fbe8e9;
+  /* Signature red, sampled from the reference ad */
+  --red-hi: #d81b24;
+  --red: #b5121b;
+  --red-lo: #7a0a10;
+  --on-red: #ffffff;
+  /* written out per colour variant, see "Colour variants" below */
+  --sweep: linear-gradient(105deg, #5a000a 0%, #7a030e 30%, #b51318 65%, #ba171c 100%);
+  --cursor: #ff121e;
+  --smoke: 0.86 0.06 0.1;
+  --swatch: #d81b24;
+  --ok: #1f9d5b;
+  --term-bg: #121315;
+  --term-fg: #ecece8;
+  --term-dim: #7c7e85;
+  --term-key: #b4b6bd;
+  --term-edge: transparent;
+
+  /* Size scale */
+  --frame: 1600px;
+  --pad: clamp(16px, 3.2vw, 56px);
+  --radius: 6px;
+  --stroke: 1.5;
+}
+
+/* The dark theme is the default: it applies unless the visitor picks light (ThemeToggle.tsx sets
+   data-theme). The page colour is #0d171a, and the other dark neutrals are tinted to sit on it. */
+:root:not([data-theme="light"]) {
+  --bg: #0d171a;
+  --surface: #121e22;
+  --subtle: #17262b;
+  --ink: #ecece8;
+  --muted: #dee1ec;
+  --faint: #6f7178;
+  --line: #22333a;
+  --line-strong: #364a51;
+  --accent: #ff4d55;
+  --accent-ink: #0d171a;
+  --accent-wash: #2a1215;
+  --red-hi: #b3121b;
+  --red: #8c0d14;
+  --red-lo: #3f0508;
+  --ok: #3cc47c;
+  --term-bg: #081013;
+  --term-edge: #26373d;
+  color-scheme: dark;
+}
+
+/* ---------- Colour variants ----------
+   The signature colour can be swapped for a trial: red is the default, and `data-color="blue"`,
+   or `"green"` on <html> (set by ColorSwitch.tsx, remembered in the browser) replaces the
+   tokens below. The token names still say "red"; read them as "the signature colour".
+   - --red, --red-hi, --red-lo: the filled surfaces (hero, contact half, buttons), the same in both
+     themes for blue and green.
+   - --on-red: the text on those surfaces. White on all three; a variant too bright for white text
+     would set a near-black here.
+   - --accent: text, thin rules and the pixel patches. A lighter tone on the dark page; on the light
+     page a deeper tone that reads on off-white.
+   - --sweep: the hero's background, darker on the left. --cursor: the square cursor. --smoke: the hero's
+     smoke trail, as three 0 to 1 numbers (FluidCursor.tsx). --swatch: the dot on the switch itself. */
+:root[data-color="blue"] {
+  --accent: #2F2FE4;
+  --accent-wash: #e6edfb;
+  --red-hi: #090c9b;
+  --red: #090c9b;
+  --red-lo: #020887;
+  --sweep: linear-gradient(105deg, #00072d 0%, #03045e 30%, #0d41e1 65%, #0c63e7 100%);
+  --cursor: #2373F4;
+  --smoke: 0.16 0.37 1;
+  --swatch: #232ed1;
+}
+:root[data-color="green"] {
+  --accent: #0D7503;
+  --accent-wash: #f1f7d9;
+  --red-hi: #0D7503;
+  --red: #0D7503;
+  --red-lo: #2A7C13;
+  --sweep: linear-gradient(105deg, #01200f 0%, #1e4f2a 30%, #0D7503 65%, #75A202 100%);
+  /*--sweep: linear-gradient(105deg, #0D4715 0%, #266210 30%, #90B800 65%, #E1E100 100%);*/
+  --cursor: #97B201;
+  --smoke: 0.56 0.72 0;
+  --swatch: #0D7503;
+}
+:root[data-color="blue"]:not([data-theme="light"]) {
+  --bg: #00000d;
+  --accent: #0496ff;
+  --accent-wash: #00072d;
+  --line: #111844;
+  --line-strong: #121358;
+}
+:root[data-color="green"]:not([data-theme="light"]) {
+  --accent: #6acc1a;
+  --accent-wash: #01200f;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-wash: var(--accent-wash);
+  --color-ok: var(--ok);
+  --color-red: var(--red);
+  --color-red-hi: var(--red-hi);
+  /* solid near-black, for filled buttons on the red surface; hover lifts it slightly */
+  --color-night: #010310;
+  --color-night-hi: #0d1022;
+  --color-on-red: var(--on-red);
+  /* the bottom dock is the same solid dark panel in both themes */
+  --color-dock: #161213;
+  --color-dock-edge: #2d2627;
+  --color-dock-pill: #2e2728;
+  --color-dock-text: #f6f1ee;
+
+  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-snap: cubic-bezier(0.3, 0.9, 0.3, 1);
+  --animate-dock-in: dock-in 0.8s 0.3s var(--ease-soft) both;
+  --animate-row-in: row-in 0.5s var(--ease-soft) both;
+  @keyframes dock-in { from { translate: -50% 140%; } }
+  @keyframes row-in { from { opacity: 0; transform: translateY(14px); } }
+
+  /* One typeface for everything: Karla. The three tokens stay so the font-display, font-sans
+     and font-mono classes keep working, and so a role can be given its own face again in one line. */
+  --font-display: var(--font-karla), "Segoe UI", system-ui, sans-serif;
+  --font-sans: var(--font-karla), "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-karla), "Segoe UI", system-ui, sans-serif;
+}
+
+/* ---------- Base ---------- */
+@layer base {
+  html, body { overflow-x: clip; }
+  html {
+    scroll-behavior: smooth;
+    /* The browser's own page scrollbar is off: ScrollBar.tsx draws a red one over the right edge.
+       (Without JS the layout puts a thin red native one back, in a <noscript> style.) */
+    scrollbar-width: none;
+  }
+  html::-webkit-scrollbar { display: none; }
+  /* While the smooth scroller runs (SmoothScroll.tsx) it does the easing, so the browser's is off. */
+  html.lenis { scroll-behavior: auto; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.65;
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+    font-weight: 800;
+  }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  [hidden] { display: none !important; }
+}
+
+/* ---------- Frame & ruled sections ---------- */
+@layer components {
+  .frame {
+    max-width: var(--frame);
+    margin-inline: auto;
+    border-inline: 1px solid var(--line);
+    min-height: 100vh;
+    background: var(--bg);
+  }
+  .pad { padding-inline: var(--pad); }
+  /* content column inside a full-bleed element, lined up with the frame */
+  .frame-inner { max-width: var(--frame); margin-inline: auto; }
+
+  /* break out of the 1600px frame to the full window width (html clips the scrollbar overshoot) */
+  .bleed { margin-inline: calc(50% - 50vw); }
+
+  /* Header: fixed, hides on scroll down and returns on scroll up (HeaderShell.tsx).
+     While it is over the hero it takes white-on-red tokens; past the hero (data-float) it uses the page's. */
+  :root { --header-h: 5rem; }
+  :root[data-header-hidden] { --header-h: 0px; }
+  /* A jump to a section (dock links) must not leave its label under the header. A section head has
+     clamp(28px, 3vw, 48px) of top padding (Band.tsx), so only the shortfall to the header's 5rem is added:
+     52px on phones, 32px on wide screens. */
+  main section[id] { scroll-margin-top: calc(5rem - clamp(28px, 3vw, 48px)); }
+  .frame:has(#top) .site-header:not([data-float]) {
+    --bg: var(--red); /* inverted pieces (logo badge, primary button) read red on white */
+    --ink: var(--on-red);
+    --muted: color-mix(in srgb, var(--on-red) 80%, transparent);
+    --surface: transparent;
+    --subtle: color-mix(in srgb, var(--on-red) 10%, transparent);
+    --line: color-mix(in srgb, var(--on-red) 18%, transparent);
+    --line-strong: color-mix(in srgb, var(--on-red) 45%, transparent);
+    color: var(--on-red);
+  }
+
+  /* While the services reel holds its row (ServiceReel.tsx sets data-hold), the header stays off the
+     window even on scroll up. Otherwise the sticky bar would step down and back by the header's
+     height each time the scroll direction changes. */
+  :root:has(#help [data-hold]) { --header-h: 0px; }
+  :root:has(#help [data-hold]) .site-header:not(:focus-within) { translate: 0 -100%; }
+
+  .band {
+    position: relative;
+    border-top: 1px solid var(--line);
+  }
+  /* registration marks where the band's rule meets the frame rails */
+  .band::before,
+  .band::after {
+    content: "";
+    position: absolute;
+    top: -6px;
+    width: 11px;
+    height: 11px;
+    background:
+      linear-gradient(var(--line-strong), var(--line-strong)) center / 1px 100% no-repeat,
+      linear-gradient(var(--line-strong), var(--line-strong)) center / 100% 1px no-repeat;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .band::before { left: -6px; }
+  .band::after { right: -6px; }
+  /* the same mark as an element, placed by its own classes: where a dividing line between the service
+     columns meets the rule above and below it (ServiceReel.tsx) */
+  .reg {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    background:
+      linear-gradient(var(--line-strong), var(--line-strong)) center / 1px 100% no-repeat,
+      linear-gradient(var(--line-strong), var(--line-strong)) center / 100% 1px no-repeat;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* Section head rule draw-in (Band.tsx + Reveal.tsx). The hidden start state applies only once
+     Reveal.tsx has added html.reveal-ready, so without JS the rule simply shows. */
+  .reveal-ready [data-reveal]:not([data-in]) .sec-name::before { transform: scaleX(0); }
+  /* While its head is on screen (data-live) the rule draws in from the left, holds, wipes away to the
+     right, and repeats. One animation does all of it, and the rule has no transition: a draw-in
+     transition (or a second animation) on the same transform stopped the browser running the loop off
+     the main thread. (Reduced motion switches all animation off, further down.) */
+  [data-reveal][data-live] .sec-name::before { animation: rule-wipe 4.5s var(--ease-soft) infinite; }
+  /* The pixel patch on a section head (PixelCorner in PixelBand.tsx): while the patch is on screen, a
+     sheet of a few faint squares moves over it, a different way per section (data-move). All but the
+     blink step one square (20px) at a time. Transform or opacity only, no delays, and every loop is
+     the rule's length (4.5s) or twice it, so they stay in step. */
+  /* The fade on a head patch: full strength in the corner it starts from, fading along the edge and
+     away from it. The patch is drawn for a top left corner and mirrored into the others, so a patch
+     at the bottom right fades to the left and upwards. */
+  .px-fade {
+    mask-image: linear-gradient(to right, #000 15%, rgb(0 0 0 / 0.12)), linear-gradient(to bottom, #000 25%, rgb(0 0 0 / 0.3));
+    mask-composite: intersect;
+  }
+  [data-reveal][data-live] > .px-move { animation: px-drift 9s steps(8) infinite; }
+  [data-reveal][data-live] > .px-move[data-move='right'] { animation: px-drift 4.5s steps(8) infinite reverse; }
+  [data-reveal][data-live] > .px-move[data-move='up'] { animation: px-rise 4.5s steps(4) infinite; }
+  [data-reveal][data-live] > .px-move[data-move='down'] { animation: px-rise 9s steps(4) infinite reverse; }
+  [data-reveal][data-live] > .px-move[data-move='slant'] { animation: px-slant 9s steps(8) infinite; }
+  [data-reveal][data-live] > .px-move[data-move='blink'] { animation: px-blink 4.5s ease-in-out infinite; }
+
+  .label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .label::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+    flex: none;
+  }
+  .label-plain::before { display: none; }
+
+  .h-sec { font-size: clamp(34px, 3.8vw, 60px); }
+
+  /* ruled grid: children become cells divided by hairlines */
+  .cells {
+    display: grid;
+    gap: 1px;
+    background: var(--line);
+  }
+  .cells > * { background: var(--bg); min-width: 0; }
+
+  /* ---------- Chips / tags ---------- */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding-inline: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1;
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .chip:hover { border-color: var(--ink); }
+  .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .chip .count {
+    min-width: 18px;
+    height: 18px;
+    padding-inline: 4px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 3px;
+    background: var(--subtle);
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .chip[aria-pressed="true"] .count { background: color-mix(in srgb, var(--bg) 18%, transparent); color: var(--bg); }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding-inline: 8px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1;
+    color: var(--muted);
+    background: var(--bg);
+    white-space: nowrap;
+  }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .status::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+  }
+  .status[data-state="in progress"] { color: var(--ink); }
+  .status[data-state="in progress"]::before { background: var(--accent); border-color: var(--accent); }
+  .status[data-state="shipped"]::before { background: var(--ok); border-color: var(--ok); }
+
+  /* A sheet with its top-right corner cut off: the service cards (ServiceReel.tsx). --cut is the
+     length of the cut along each edge. */
+  .cut { clip-path: polygon(0 0, calc(100% - var(--cut, 28px)) 0, 100% var(--cut, 28px), 100% 100%, 0 100%); }
+
+  /* ---------- Link with underline rule ---------- */
+  .rule-link {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.25s ease, color 0.15s ease;
+  }
+  .rule-link:hover { background-size: 100% 1px; }
+
+  /* ---------- Terminal ---------- */
+  .term {
+    background: var(--term-bg);
+    color: var(--term-fg);
+    border: 1px solid var(--term-edge);
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 22px;
+    overflow: hidden;
+    min-width: 0;
+  }
+  .term .k { color: var(--term-key); }
+  .term .s { color: var(--term-fg); }
+  .term .p { color: var(--accent); }
+  .term .dim { color: var(--term-dim); }
+  .term .bar { border-bottom: 1px solid color-mix(in srgb, var(--term-fg) 12%, transparent); }
+  .term .dot { background: color-mix(in srgb, var(--term-fg) 20%, transparent); }
+  .cursor {
+    display: inline-block;
+    width: 8px;
+    height: 16px;
+    background: var(--accent);
+    vertical-align: -3px;
+    animation: blink 1.1s steps(1) infinite;
+  }
+
+  /* Signature red surface: dark-to-bright sweep, a warm glow by the portrait, and faint rings.
+     HeroRings redraws the rings on a canvas (so they can pinch) and sets data-rings to drop these. */
+  .surface-red {
+    --bg: var(--red);
+    --rings: repeating-radial-gradient(circle at 62% 38%, rgb(255 255 255 / 0.035) 0 2px, transparent 2px 46px);
+    color: var(--on-red);
+    background:
+      var(--rings),
+      radial-gradient(420px 520px at calc(100% - 275px) 380px, rgb(255 196 92 / 0.3) 0%, rgb(255 170 70 / 0.1) 45%, transparent 75%),
+      var(--sweep);
+  }
+  .surface-red[data-rings] { --rings: linear-gradient(transparent, transparent); }
+  .surface-red .label { color: color-mix(in srgb, var(--on-red) 78%, transparent); }
+  .surface-red .label::before { background: var(--on-red); }
+  /* measured grid behind the hero */
+  .graph {
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 32px 32px;
+    background-position: -1px -1px;
+    mask-image: linear-gradient(90deg, transparent, #000 35%, #000 80%, transparent);
+    opacity: 0.55;
+  }
+}
+
+@keyframes blink { 50% { opacity: 0; } }
+/* Service card rings (ServiceRing.tsx): on the pinned row a ring is empty until its card is the one
+   being read, then runs round once, the second ring after the first (--i). Anywhere else it is full. */
+[data-pin] .svc-ring { stroke-dashoffset: 101; }
+[data-pin] [data-active] .svc-ring { animation: svc-ring 1.2s var(--ease-soft) both; animation-delay: calc(var(--i, 0) * 0.45s + 0.15s); }
+@keyframes svc-ring { from { stroke-dashoffset: 101; } to { stroke-dashoffset: 0; } }
+/* Service timeline (ServiceFlow.tsx). The line is dotted (svc-flow-dots, in the element's colour).
+   When the timeline appears its red copy is uncovered from the top, piece by piece, and each ring
+   fills as the line reaches it (--d is when). Then the rings blink together: a halo that grows and
+   fades, looping. The blink has no delay and all six are in step: the first 60% of each cycle is
+   the wait (the line runs in the first one), then the halo. Staggered or delayed, the six loops
+   cost about four times the style work (measured). Clip-path, transform and opacity only, on
+   elements a few px across. */
+.svc-flow-dots { background: repeating-linear-gradient(to bottom, currentColor 0 2px, transparent 2px 6px); }
+.svc-flow-line { animation: svc-flow-line 0.3s linear var(--d, 0s) both; }
+.svc-flow-dot { animation: svc-flow-dot 0.35s var(--ease-snap) var(--d, 0s) both; }
+.svc-flow-ping { opacity: 0; animation: svc-flow-ping 3s ease-out infinite; }
+@keyframes svc-flow-line { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@keyframes svc-flow-dot { from { opacity: 0; transform: scale(0.3); } }
+@keyframes svc-flow-ping { 0%, 60% { opacity: 0; transform: scale(1); } 61% { opacity: 0.7; transform: scale(1); } 100% { opacity: 0; transform: scale(2.8); } }
+/* Transform only (the origin stays left), so the browser can run it off the main thread: sliding right
+   while shrinking keeps the right end still, which reads as the rule wiping away to the right. */
+@keyframes rule-wipe {
+  0% { transform: translateX(0) scaleX(0); }
+  16%, 78% { transform: translateX(0) scaleX(1); }
+  100% { transform: translateX(100%) scaleX(0); }
+}
+/* The travelling sheet moves by whole tiles (160px wide, 80px tall), so no loop has a seam. */
+@keyframes px-drift { to { transform: translateX(-160px); } }
+@keyframes px-rise { to { transform: translateY(-80px); } }
+@keyframes px-slant { to { transform: translate(-160px, -160px); } }
+@keyframes px-blink { 50% { opacity: 0; } }
+
+/* ---------- Pinch borders (components/PinchBorders.tsx) ---------- */
+/* The canvas overlay draws the pinched border; the real one steps aside meanwhile. */
+[data-pinching] { border-color: transparent !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-ready [data-reveal]:not([data-in]) .sec-name::before { transform: none; }
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

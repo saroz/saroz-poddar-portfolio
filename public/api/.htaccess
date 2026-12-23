@@ -1,0 +1,14 @@
+# Only the form endpoint can be requested in this folder. The deploy adds the mail library (phpmailer/)
+# and config.php (the mailbox password) here; both are read by contact.php and blocked from the web.
+Options -Indexes
+
+# PHP's version header. contact.php removes it too; this covers answers the server gives before PHP runs.
+<IfModule mod_headers.c>
+  Header always unset X-Powered-By
+  Header unset X-Powered-By
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule !^contact\.php$ - [F,L]
+</IfModule>

@@ -1,0 +1,76 @@
+# Checks every pull request and every branch. It uses no secrets, so it is safe for pull requests from
+# forks. Pushes to main are also tested and built by deploy.yml before anything is uploaded.
+name: CI
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    name: Types, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm test
+      # Starts with the secrets check (scripts/check-secrets.mjs).
+      - run: pnpm build
+
+  contact-form:
+    name: Contact form (PHP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Look for syntax errors
+        run: for file in public/api/*.php; do php -l "$file" || exit 1; done
+      - name: Mail library is locked and has no known vulnerabilities
+        run: |
+          composer validate --working-dir=php
+          composer audit --locked --working-dir=php
+      # Without config.php the form cannot send, but it must still start and answer in JSON.
+      - name: The endpoint answers
+        run: |
+          php -S 127.0.0.1:8799 -t public >/dev/null 2>&1 &
+          curl -sS --retry 10 --retry-delay 1 --retry-connrefused -o answer.json -w '%{http_code}' http://127.0.0.1:8799/api/contact.php > status.txt
+          cat status.txt answer.json
+          test "$(cat status.txt)" = 405
+          grep -q '"ok":false' answer.json
+
+  secrets:
+    name: Secrets in the history
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks
+        run: |
+          curl -fsSL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check
+          tar -xzf gitleaks.tar.gz -C "$RUNNER_TEMP" gitleaks
+      - name: Scan every commit
+        run: '"$RUNNER_TEMP/gitleaks" git . --redact --no-banner'

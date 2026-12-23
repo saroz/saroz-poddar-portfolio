@@ -1,0 +1,24 @@
+# Dependencies and builds
+node_modules/
+.next/
+.next-dev/
+out/
+php/vendor/
+*.tsbuildinfo
+
+# Settings and secrets: never in git (scripts/check-secrets.mjs refuses them too)
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+config.php
+.ftp-deploy-sync-state.json
+
+# Personal editor and tool files
+.DS_Store
+.idea/
+.vscode/
+.claude/settings.local.json
+CLAUDE.local.md

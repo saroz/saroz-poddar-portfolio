@@ -1,0 +1,9 @@
+{
+    "name": "portfolio/contact-form",
+    "description": "Mail library for the contact form endpoint (public/api/contact.php)",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "phpmailer/phpmailer": "^7.4"
+    }
+}

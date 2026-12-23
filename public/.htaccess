@@ -1,0 +1,54 @@
+# For Apache, and hosts that read its .htaccess files (LiteSpeed, as on Hostinger). Copied into the export from public/.
+
+# Next.js writes the "not found" page to /404.html.
+ErrorDocument 404 /404.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # One address only: www.example.com goes to example.com, and http goes to https, in a single hop.
+  # Without this the www host served a second copy of the site (the canonical tag was the only guard).
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+
+  # Always use HTTPS.
+  RewriteCond %{HTTPS} off
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # The deploy action keeps its list of uploaded files here, in the web root: every file name with its
+  # size and a hash, including /api/config.php (the mailbox password). Nobody needs to read it.
+  RewriteRule ^\.ftp-deploy-sync-state\.json$ - [F,L]
+
+  # Files under /_next/static/ have a content hash in their name. This marks them for the
+  # long-cache header below (a rewrite flag works on both Apache and LiteSpeed).
+  RewriteRule ^_next/static/ - [E=HASHED:1]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  # Next.js inlines small scripts and styles in the exported HTML, so 'unsafe-inline' is needed.
+  # Everything else is limited to this site: no plugins, no framing, no off-site form posts.
+  # The only other hosts are the statistics tools (lib/analytics.ts): Umami (cloud.umami.is for the
+  # script, gateway.umami.is for the data), and, after a visitor accepts cookies, Google Analytics
+  # (googletagmanager.com, google-analytics.com) and Microsoft Clarity (clarity.ms, c.bing.com).
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is https://*.googletagmanager.com https://*.clarity.ms; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com https://*.clarity.ms https://c.bing.com; font-src 'self'; connect-src 'self' https://gateway.umami.is https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.clarity.ms https://c.bing.com; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+
+  # HTML, robots.txt and the sitemap are always revalidated, so a deploy shows up straight away.
+  <FilesMatch "\.(html|txt|xml)$">
+    Header set Cache-Control "public, max-age=0, must-revalidate"
+  </FilesMatch>
+
+  # Fonts are page resources, not pages. Google can fetch them to render the page, but should not
+  # list them in the index (Search Console "Crawled - currently not indexed" for .woff2 files).
+  <FilesMatch "\.(woff2?|ttf|otf)$">
+    Header set X-Robots-Tag "noindex"
+  </FilesMatch>
+
+  # Hashed files never change, so they can be cached for a year.
+  Header set Cache-Control "public, max-age=31536000, immutable" env=HASHED
+</IfModule>

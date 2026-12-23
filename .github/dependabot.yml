@@ -1,0 +1,16 @@
+# Weekly update pull requests, grouped so there is one per ecosystem. Security fixes come as they appear.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      npm: { patterns: ['*'] }
+  - package-ecosystem: composer
+    directory: /php
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ['*'] }

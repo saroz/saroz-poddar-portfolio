@@ -1,0 +1,14 @@
+# This folder is the whole workspace; there are no sub-packages.
+packages:
+  - '.'
+# Every dependency is an exact version (see package.json); new packages are saved the same way.
+savePrefix: ''
+# Versions forced to pick up security fixes that the packages asking for them have not taken yet:
+# vite comes in through vitest, semver through next > sharp. Remove a line once it is no longer needed.
+overrides:
+  semver: 7.8.6
+  vite: 8.3.7
+allowBuilds:
+  sharp: true
+  '@tailwindcss/oxide': true
+  unrs-resolver: true

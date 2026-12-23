@@ -1,0 +1,35 @@
+/* Look of the career graph (CareerGraph.tsx). Positions are written by its frame loop; this is only styling. */
+.lab-graph text { font-family: var(--font-display); }
+
+/* 1px lines whatever size the drawing is scaled to */
+.lab-ring,
+.lab-web line,
+.lab-thread,
+.lab-sat-line,
+.lab-shared,
+.lab-halo { fill: none; vector-effect: non-scaling-stroke; }
+
+.lab-ring { stroke: var(--line-strong); stroke-width: 1; transition: stroke 0.4s ease; }
+.lab-ring[data-on] { stroke: var(--ink); stroke-width: 1.5; }
+.lab-web { pointer-events: none; }
+.lab-web line { stroke: var(--ink); stroke-width: 1; stroke-linecap: round; }
+.lab-thread { stroke: var(--ink); stroke-width: 1.25; stroke-opacity: 0.4; stroke-linejoin: round; }
+.lab-sat-line { stroke: var(--ink); stroke-width: 1.25; }
+.lab-shared { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 7; stroke-linecap: round; }
+.lab-halo { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 7; stroke-linecap: round; }
+
+.lab-node { transition: r 0.45s var(--ease-soft), fill 0.3s ease; }
+/* names stay readable where they cross a ring or a line */
+.lab-halo-text { stroke: var(--bg); stroke-width: 6px; paint-order: stroke; stroke-linejoin: round; }
+
+/* A ring that leaves the centre and the picked node, like a ping. The ping, the turning halos and the
+   marching dashes are moved by the graph's frame loop, not by CSS animations: a CSS animation inside
+   an SVG redraws the whole drawing on every frame, even when the loop is drawing every other one. */
+.lab-pulse { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0; }
+
+/* Phones draw the 1200-unit graph at about a third of its size: larger names, and no text on the rings. */
+@media (max-width: 639.98px) {
+  .lab-graph .lab-skill-label { font-size: 30px; }
+  .lab-graph .lab-node-label { font-size: 26px; }
+  .lab-graph .lab-ring-label { display: none; }
+}

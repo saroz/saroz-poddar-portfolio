@@ -1,0 +1,119 @@
+# Tests, builds and uploads the site on every push to main. docs/deployment.md lists the settings.
+# Without the FTP secrets (in a fork, for example) it stops before the upload.
+name: Deploy to Hostinger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push waits for the upload in progress, so two runs never write to the server at once.
+concurrency:
+  group: hostinger
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # The FTP secrets are stored on the "Prod" environment, so the job must name it to read them.
+    environment: Prod
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.1
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Test
+        run: pnpm test
+
+      # A syntax error here would take the contact form down without failing the build.
+      - name: Check the contact form's PHP
+        run: for file in public/api/*.php; do php -l "$file" || exit 1; done
+
+      # The site is served from the domain root, so no base path is set.
+      # NEXT_PUBLIC_SITE_* say who the site belongs to. One that is not set uses content/site.config.ts.
+      # The statistics ids are public (they appear in the page source), so they are variables, not
+      # secrets, on the Prod environment. A tool whose id is not set is left out of the build.
+      - name: Build static site (also type-checks)
+        env:
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          NEXT_PUBLIC_SITE_NAME: ${{ vars.NEXT_PUBLIC_SITE_NAME }}
+          NEXT_PUBLIC_SITE_SHORT_NAME: ${{ vars.NEXT_PUBLIC_SITE_SHORT_NAME }}
+          NEXT_PUBLIC_SITE_ALTERNATE_NAME: ${{ vars.NEXT_PUBLIC_SITE_ALTERNATE_NAME }}
+          NEXT_PUBLIC_SITE_EMAIL: ${{ vars.NEXT_PUBLIC_SITE_EMAIL }}
+          NEXT_PUBLIC_SITE_ROLE: ${{ vars.NEXT_PUBLIC_SITE_ROLE }}
+          NEXT_PUBLIC_SITE_EMPLOYER: ${{ vars.NEXT_PUBLIC_SITE_EMPLOYER }}
+          NEXT_PUBLIC_SITE_CITY: ${{ vars.NEXT_PUBLIC_SITE_CITY }}
+          NEXT_PUBLIC_SITE_COUNTRY: ${{ vars.NEXT_PUBLIC_SITE_COUNTRY }}
+          NEXT_PUBLIC_SITE_COUNTRY_CODE: ${{ vars.NEXT_PUBLIC_SITE_COUNTRY_CODE }}
+          NEXT_PUBLIC_SITE_TIME_ZONE: ${{ vars.NEXT_PUBLIC_SITE_TIME_ZONE }}
+          NEXT_PUBLIC_SITE_GITHUB: ${{ vars.NEXT_PUBLIC_SITE_GITHUB }}
+          NEXT_PUBLIC_SITE_LINKEDIN: ${{ vars.NEXT_PUBLIC_SITE_LINKEDIN }}
+          NEXT_PUBLIC_SITE_DRIBBBLE: ${{ vars.NEXT_PUBLIC_SITE_DRIBBBLE }}
+          NEXT_PUBLIC_SITE_GOOGLE_VERIFICATION: ${{ vars.NEXT_PUBLIC_SITE_GOOGLE_VERIFICATION }}
+          NEXT_PUBLIC_SITE_PORTRAIT: ${{ vars.NEXT_PUBLIC_SITE_PORTRAIT }}
+          NEXT_PUBLIC_SITE_HEADSHOT: ${{ vars.NEXT_PUBLIC_SITE_HEADSHOT }}
+          NEXT_PUBLIC_UMAMI_ID: ${{ vars.NEXT_PUBLIC_UMAMI_ID }}
+          NEXT_PUBLIC_GA_ID: ${{ vars.NEXT_PUBLIC_GA_ID }}
+          NEXT_PUBLIC_CLARITY_ID: ${{ vars.NEXT_PUBLIC_CLARITY_ID }}
+        run: pnpm run build
+
+      # The contact form posts to out/api/contact.php, which sends mail with PHPMailer at the version pinned
+      # in php/composer.lock (the runner comes with PHP and Composer).
+      - name: Install the mail library for the contact form
+        run: composer install --no-dev --no-interaction --no-progress --working-dir=php
+
+      # Copies the mail library into out/api/ and writes out/api/config.php, which exists only on the server.
+      # No address or password is in the repository: they are secrets on the Prod environment.
+      # HOSTINGER_SMTP_USER (the mailbox) and HOSTINGER_SMTP_PASSWORD are needed; CONTACT_TO is optional
+      # (where enquiries go, the mailbox itself when not set). Without them the site still deploys: the
+      # form then reports a failure and offers to open an email instead.
+      - name: Write the contact form settings
+        env:
+          HOSTINGER_SMTP_USER: ${{ secrets.HOSTINGER_SMTP_USER }}
+          HOSTINGER_SMTP_PASSWORD: ${{ secrets.HOSTINGER_SMTP_PASSWORD }}
+          CONTACT_TO: ${{ secrets.CONTACT_TO }}
+          # The name, link and time zone in the email.
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          NEXT_PUBLIC_SITE_SHORT_NAME: ${{ vars.NEXT_PUBLIC_SITE_SHORT_NAME }}
+          NEXT_PUBLIC_SITE_TIME_ZONE: ${{ vars.NEXT_PUBLIC_SITE_TIME_ZONE }}
+        run: node scripts/write-contact-config.mjs
+
+      - name: Look for the FTP settings
+        id: ftp
+        env:
+          FTP_HOST: ${{ secrets.HOSTINGER_FTP_HOST }}
+        run: |
+          if [ -n "$FTP_HOST" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::HOSTINGER_FTP_HOST is not set on the Prod environment, so nothing was uploaded."
+          fi
+
+      # Uploads only the files that changed since the last run. Secrets are set on the Prod environment:
+      # HOSTINGER_FTP_HOST, HOSTINGER_FTP_USER, HOSTINGER_FTP_PASSWORD (from hPanel → Files → FTP Accounts).
+      - name: Upload to Hostinger
+        if: steps.ftp.outputs.ready == 'true'
+        # Pinned to the commit behind v4.3.5: this step is given the FTP password, and a tag can be moved.
+        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
+        with:
+          server: ${{ secrets.HOSTINGER_FTP_HOST }}
+          username: ${{ secrets.HOSTINGER_FTP_USER }}
+          password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./out/
+          # The Hostinger FTP account already starts inside public_html, so upload to its root.
+          server-dir: ./

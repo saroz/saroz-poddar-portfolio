@@ -1,0 +1,24 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: This page is public. Leave out passwords, email addresses and private details. For a security problem, see SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it ourselves?
+      placeholder: The page, then each step
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
